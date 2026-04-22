@@ -1,4 +1,4 @@
-# pm2-last-dep
+# pm2-monitoring-api
 
 To install dependencies:
 
