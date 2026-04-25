@@ -3,6 +3,7 @@ import type { Pm2Tests } from "../../types/pm2-tests";
 export const PM2_TEST_CONFIG: Pm2Tests = {
     project_name: 'pm2 status manager',
     port: 3000,
+    host: 'localhost',
     services: [
         {
             pm2ID: 0,

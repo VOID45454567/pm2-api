@@ -1,6 +1,6 @@
 import type { CorsOptions } from "cors";
 
-export const CorsOptiopns: CorsOptions = {
+export const CorsConfig: CorsOptions = {
     allowedHeaders: ['Content-Type', 'Authorization'],
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     origin: [

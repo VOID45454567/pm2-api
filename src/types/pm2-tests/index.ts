@@ -3,6 +3,7 @@ import type { Service } from "../process"
 export interface Pm2Tests {
     project_name: string
     port: number
+    host: string
     services: Service[]
 }
 

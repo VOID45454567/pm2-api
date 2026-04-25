@@ -3,7 +3,9 @@ export enum WSEventType {
     ENDPOINT_HEALTH_CHANGE = 'endpoint:health:change',
     SERVICE_HEALTH_REPORT = 'service:health:report',
     SUBSCRIBE = 'subscribe',
-    UNSUBSCRIBE = 'unsubscribe'
+    UNSUBSCRIBE = 'unsubscribe',
+    APP_INIT = 'app:init',
+    PROCESS_UPDATE = 'process:update',
 }
 
 export interface WSMessage<T = any> {

@@ -4,11 +4,12 @@ import { WebSocketManager } from './src/core/websockets/manager';
 import { pm2Api } from './src/utils/pm2';
 import { ProcessWatcher } from './src/core/monitoring/watcher';
 import { MonitoringController } from './src/controllers/monitoring.controller';
-import { CorsOptiopns } from './src/conf/cors';
+import { CorsConfig } from './src/conf/cors';
 import cors from 'cors'
 import { createPm2Router } from './src/routes/pm2.router';
 import { createTestRouter } from './src/routes/test.router';
 import { createMonitoringRouter } from './src/routes/monitoring.router';
+import { PM2_TEST_CONFIG } from './src/conf/pm2-tests';
 
 const app = express();
 const server = createServer(app);
@@ -26,7 +27,7 @@ const monitoringController = new MonitoringController(watcher);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use(cors(CorsOptiopns));
+app.use(cors(CorsConfig));
 
 app.use('/api/pm2', createPm2Router(wsManager));
 app.use('/api/tests', createTestRouter(wsManager));
@@ -72,12 +73,12 @@ app.get('/', (_, res) => {
             '/api/tests/validate': 'GET - Validate configuration',
             '/api/tests/:processId': 'GET - Test specific process',
             '/api/monitoring/status': 'GET - Monitoring status',
-            '/api/monitoring/check/:processName?': 'POST - Force health check',
+            '/api/monitoring/check/:processName': 'POST - Force health check',
             '/api/ws/status': 'GET - WebSocket status',
             '/health': 'GET - API health check'
         },
         websocket: {
-            url: 'ws://localhost:3000',
+            url: `ws://${PM2_TEST_CONFIG.host}:${PM2_TEST_CONFIG.port || 3000}`,
             events: [
                 'process:status:change',
                 'endpoint:health:change',

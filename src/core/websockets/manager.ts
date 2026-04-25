@@ -2,6 +2,8 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { Server } from 'http';
 import os from 'os';
 import { WSEventType, type WSMessage } from '../../types/websockets';
+import { pm2Api } from '../../utils/pm2';
+import { formatProcesses } from '../../utils/pm2/process.formatter';
 
 export class WebSocketManager {
     private wss: WebSocketServer;
@@ -15,26 +17,27 @@ export class WebSocketManager {
         this.setupServer();
     }
 
-    private setupServer(): void {
+    private async setupServer(): Promise<void> {
         this.wss.on('connection', (ws) => {
             console.log(`New WebSocket client connected. Total: ${this.clients.size + 1}`);
             this.clients.add(ws);
             this.subscriptions.set(ws, new Set([WSEventType.SERVICE_HEALTH_REPORT]));
 
-            ws.on('message', (data) => this.handleMessage(ws, data));
+            ws.on('message', async (data) => await this.handleMessage(ws, data));
             ws.on('close', () => this.handleDisconnect(ws));
             ws.on('error', () => this.handleDisconnect(ws));
         });
     }
 
-    private handleMessage(ws: WebSocket, rawData: any): void {
+    private async handleMessage(ws: WebSocket, rawData: any): Promise<void> {
         try {
             const { event, data } = JSON.parse(rawData.toString());
 
-            if (event === WSEventType.SUBSCRIBE) {
+            if (event === WSEventType.APP_INIT) {
+                await this.sendInitData(ws);
+            } else if (event === WSEventType.SUBSCRIBE) {
                 const subs = this.subscriptions.get(ws);
                 data.events?.forEach((e: WSEventType) => subs?.add(e));
-                console.log(`📋 Client subscribed to: ${data.events?.join(', ')}`);
             } else if (event === WSEventType.UNSUBSCRIBE) {
                 const subs = this.subscriptions.get(ws);
                 data.events?.forEach((e: WSEventType) => subs?.delete(e));
@@ -43,10 +46,32 @@ export class WebSocketManager {
         }
     }
 
+    private async sendInitData(ws: WebSocket): Promise<void> {
+        try {
+            const processes = await pm2Api.getProcesses()
+            const initData = {
+                processes: formatProcesses(processes),
+                machineId: this.machineId,
+                timestamp: new Date().toISOString(),
+            }
+
+            if (ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    event: WSEventType.APP_INIT,
+                    data: initData,
+                    timestamp: new Date().toISOString(),
+                    machineId: this.machineId
+                }));
+            }
+        } catch (error) {
+            console.error('Failed to send init data:', error);
+        }
+    }
+
     private handleDisconnect(ws: WebSocket): void {
         this.clients.delete(ws);
         this.subscriptions.delete(ws);
-        console.log(`🔌 Client disconnected. Remaining: ${this.clients.size}`);
+        console.log(`Client disconnected. Remaining: ${this.clients.size}`);
     }
 
     broadcast<T>(event: WSEventType, data: T): void {
@@ -60,8 +85,7 @@ export class WebSocketManager {
         const payload = JSON.stringify(message);
 
         this.clients.forEach(client => {
-            const subs = this.subscriptions.get(client);
-            if (subs?.has(event) && client.readyState === WebSocket.OPEN) {
+            if (client.readyState === WebSocket.OPEN) {
                 client.send(payload);
             }
         });

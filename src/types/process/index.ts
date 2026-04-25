@@ -23,25 +23,3 @@ export interface Service {
         http_endpoints_check: HttpEndpointCheck[];
     };
 }
-
-export interface Pm2Tests {
-    project_name: string;
-    global_settings: {
-        notification: {
-            email: {
-                enabled: boolean;
-                recipients: string[];
-                smtp_port: number;
-                smtp_server: string;
-                smtp_password: string;
-                smtp_from: string;
-                smtp_user: string;
-                service_name: string;
-            };
-            push: {
-                enabled: boolean;
-            };
-        };
-    };
-    services: Service[];
-}
