@@ -7,8 +7,6 @@ export const PM2_TEST_CONFIG: Pm2Tests = {
     services: [
         {
             pm2ID: 0,
-            id: 'server-one',
-            name: 'server-one',
             pm2_process_name: 'server-one',
             logs: { alert_on_error_patterns: ['ECONNREFUSED', 'FATAL ERROR'] },
             checks: {
@@ -37,8 +35,6 @@ export const PM2_TEST_CONFIG: Pm2Tests = {
         },
         {
             pm2ID: 1,
-            id: 'server-two',
-            name: 'server-two',
             pm2_process_name: 'server-two',
             logs: { alert_on_error_patterns: ['ECONNREFUSED', 'FATAL ERROR'] },
             checks: {

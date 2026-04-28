@@ -10,6 +10,7 @@ import { createPm2Router } from './src/routes/pm2.router';
 import { createTestRouter } from './src/routes/test.router';
 import { createMonitoringRouter } from './src/routes/monitoring.router';
 import { PM2_TEST_CONFIG } from './src/conf/pm2-tests';
+import os from "os";
 
 const app = express();
 const server = createServer(app);
@@ -37,7 +38,7 @@ app.get('/api/ws/status', (_, res) => {
     res.json({
         connectedClients: wsManager.getConnectedCount(),
         events: ['process:status:change', 'endpoint:health:change', 'service:health:report'],
-        machineId: (globalThis as any).wsManager?.machineId || 'unknown'
+        machine: os.machine() || 'unknown'
     });
 });
 
@@ -88,7 +89,7 @@ app.get('/', (_, res) => {
     });
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = PM2_TEST_CONFIG.port || 3000;
 server.listen(PORT, () => {
     console.log(`listen on ${PORT}`);
 });

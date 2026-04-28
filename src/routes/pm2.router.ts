@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { pm2Controller } from '../controllers/pm2.controller';
 import type { WebSocketManager } from '../core/websockets/manager';
 import { WSEventType } from '../types/websockets';
-import { pm2Api } from '../utils/pm2';
 
 export const createPm2Router = (wsManager?: WebSocketManager) => {
     const router = Router();
@@ -58,56 +57,6 @@ export const createPm2Router = (wsManager?: WebSocketManager) => {
                 status: 'error',
                 message: error instanceof Error ? error.message : 'Health check failed'
             });
-        }
-    });
-
-    router.post('/process/:pm2Id/start', async (req, res) => {
-        try {
-            const { pm2Id } = req.params;
-            await pm2Api.startProcess(+pm2Id);
-
-            if (wsManager) {
-                wsManager.broadcast(WSEventType.PROCESS_STATUS_CHANGE, {
-                    processName: 'unknown',
-                    pm2Id: +pm2Id,
-                    newStatus: 'online',
-                    serviceId: 'unknown'
-                });
-            }
-
-            res.json({ success: true, message: 'Process started' });
-        } catch (error) {
-            res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to start' });
-        }
-    });
-
-    router.post('/process/:pm2Id/stop', async (req, res) => {
-        try {
-            const { pm2Id } = req.params;
-            await pm2Api.stopProcess(+pm2Id);
-
-            if (wsManager) {
-                wsManager.broadcast(WSEventType.PROCESS_STATUS_CHANGE, {
-                    processName: 'unknown',
-                    pm2Id: +pm2Id,
-                    newStatus: 'stopped',
-                    serviceId: 'unknown'
-                });
-            }
-
-            res.json({ success: true, message: 'Process stopped' });
-        } catch (error) {
-            res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to stop' });
-        }
-    });
-
-    router.post('/process/:pm2Id/restart', async (req, res) => {
-        try {
-            const { pm2Id } = req.params;
-            await pm2Api.restartProcess(+pm2Id);
-            res.json({ success: true, message: 'Process restarted' });
-        } catch (error) {
-            res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to restart' });
         }
     });
 

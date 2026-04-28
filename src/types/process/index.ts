@@ -8,8 +8,6 @@ export interface HttpEndpointCheck {
 
 export interface Service {
     pm2ID: number;
-    id: string;
-    name: string;
     pm2_process_name: string;
     logs: {
         alert_on_error_patterns: string[];

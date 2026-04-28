@@ -2,13 +2,30 @@ import axios, { AxiosError } from 'axios';
 import { pm2Api } from '../../utils/pm2';
 import type { Service, HttpEndpointCheck } from '../../types/process';
 import { type ServiceHealthPayload, type EndpointHealthPayload, WSEventType } from '../../types/websockets';
+import type { WebSocketManager } from '../websockets/manager';
 
 export class HealthChecker {
     private endpointCache = new Map<string, { passed: boolean; timestamp: number }>();
+    private wsManager: WebSocketManager;
+
+    constructor(wsManager: WebSocketManager) {
+        this.wsManager = wsManager;
+    }
 
     async checkService(service: Service): Promise<ServiceHealthPayload> {
         const process = await pm2Api.findProcess(service.pm2_process_name);
         const pm2Status = process?.pm2_env?.status || 'unknown';
+
+        if (pm2Status === 'stopped' || pm2Status === 'errored') {
+            return {
+                serviceId: service.pm2_process_name,
+                processName: service.pm2_process_name,
+                pm2Status,
+                endpoints: [],
+                summary: { total: 0, passed: 0, failed: 0 },
+                status: 'critical'
+            };
+        }
 
         const endpoints = await Promise.all(
             service.checks.http_endpoints_check.map(check => this.checkEndpoint(check, service))
@@ -23,7 +40,7 @@ export class HealthChecker {
         }
 
         return {
-            serviceId: service.id,
+            serviceId: service.pm2_process_name,
             processName: service.pm2_process_name,
             pm2Status,
             endpoints,
@@ -37,7 +54,7 @@ export class HealthChecker {
         service: Service
     ): Promise<EndpointHealthPayload['endpoint']> {
         const start = Date.now();
-        const cacheKey = `${service.id}:${check.url}`;
+        const cacheKey = `${service.pm2_process_name}:${check.url}`;
 
         try {
             const response = await axios({
@@ -86,15 +103,12 @@ export class HealthChecker {
 
         if (cached && cached.passed !== passed) {
             const payload: EndpointHealthPayload = {
-                serviceId: service.id,
+                serviceId: service.pm2_process_name,
                 processName: service.pm2_process_name,
                 endpoint
             };
 
-            setTimeout(() => {
-                const wsManager = (globalThis as any).wsManager;
-                wsManager?.broadcast(WSEventType.ENDPOINT_HEALTH_CHANGE, payload);
-            }, 0);
+            this.wsManager?.broadcast(WSEventType.ENDPOINT_HEALTH_CHANGE, payload);
         }
 
         this.endpointCache.set(cacheKey, { passed, timestamp: Date.now() });

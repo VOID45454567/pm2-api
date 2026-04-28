@@ -13,7 +13,7 @@ export class ProcessWatcher {
     private processCache = new Map<string, any>();
 
     constructor(private wsManager: WebSocketManager) {
-        this.healthChecker = new HealthChecker();
+        this.healthChecker = new HealthChecker(wsManager);
     }
 
     start(): void {
@@ -59,7 +59,9 @@ export class ProcessWatcher {
 
             this.statusCache.set(process.pm_id, newStatus);
 
-            await this.checkServiceHealth(process);
+            if (newStatus === 'online') {
+                await this.checkServiceHealth(process);
+            }
         }
     }
 
@@ -75,7 +77,7 @@ export class ProcessWatcher {
             pm2Id: process.pm_id,
             oldStatus,
             newStatus,
-            serviceId: service.id
+            serviceId: service.pm2_process_name
         };
 
         console.log(`Status change: ${process.name} ${oldStatus} → ${newStatus}`);
@@ -99,10 +101,7 @@ export class ProcessWatcher {
 
         if (!service) return;
 
-        if (
-            service.checks.application_status.expected_status === 'stopped'
-            || service.checks.application_status.expected_status === 'errored'
-        ) {
+        if (service.checks.application_status.expected_status !== 'online') {
             return;
         }
 
